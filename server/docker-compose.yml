@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: emoji-cdn
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - emoji_data:/srv/emojis:ro
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    container_name: emoji-api
+    restart: unless-stopped
+    environment:
+      - API_KEY=${API_KEY}
+      - EMOJI_DIR=/srv/emojis
+      - PACK_NAME=${PACK_NAME:-My Emoji Pack}
+      - PACK_DESCRIPTION=${PACK_DESCRIPTION:-A custom emoji pack}
+      - PACK_AUTHOR=${PACK_AUTHOR:-Anonymous}
+      - BASE_URL=${BASE_URL}
+      - MAX_UPLOAD_SIZE_MB=${MAX_UPLOAD_SIZE_MB:-2}
+      - ALLOWED_EXTENSIONS=${ALLOWED_EXTENSIONS:-png,gif,jpg,jpeg,webp}
+    volumes:
+      - emoji_data:/srv/emojis
+    expose:
+      - "3000"
+
+volumes:
+  emoji_data:
